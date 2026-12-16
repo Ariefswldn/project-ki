@@ -1,0 +1,37 @@
+{
+  "name": "Pbuku",
+  "scripts": {
+    "start": "tsx --env-file=.env src/index.ts",
+    "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.3",
+    "@prisma/client": "^6.6.0",
+    "abbrev": "^3.0.1",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.6",
+    "email-validator": "^2.0.4",
+    "hono": "^4.7.7",
+    "jsonwebtoken": "^9.0.2",
+    "npmlog": "^7.0.1"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^5.0.2",
+    "@types/bun": "^1.2.10",
+    "@types/jsonwebtoken": "^9.0.9",
+    "@types/node": "^22.15.2",
+    "nodemon": "^3.1.10",
+    "prisma": "^6.6.0",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.3"
+  },
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "peerDependencies": {
+    "typescript": "^5"
+  }
+}
