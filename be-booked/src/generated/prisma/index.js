@@ -221,7 +221,7 @@ const config = {
       "value": "prisma-client-js"
     },
     "output": {
-      "value": "C:\\Users\\ADVAN\\OneDrive\\Dokumen\\SEMESTER 5 ARIEF SAWALUDIN\\ki\\projek-keamanan-informasi\\be-booked\\src\\generated\\prisma",
+      "value": "D:\\PYHTON\\kinfor\\project-ki\\be-booked\\src\\generated\\prisma",
       "fromEnvVar": null
     },
     "config": {
@@ -235,7 +235,7 @@ const config = {
       }
     ],
     "previewFeatures": [],
-    "sourceFilePath": "C:\\Users\\ADVAN\\OneDrive\\Dokumen\\SEMESTER 5 ARIEF SAWALUDIN\\ki\\projek-keamanan-informasi\\be-booked\\prisma\\schema.prisma",
+    "sourceFilePath": "D:\\PYHTON\\kinfor\\project-ki\\be-booked\\prisma\\schema.prisma",
     "isCustomOutput": true
   },
   "relativeEnvPaths": {
@@ -253,7 +253,7 @@ const config = {
     "db": {
       "url": {
         "fromEnvVar": "DATABASE_URL",
-        "value": "postgresql://postgres:admin123@127.0.0.1:5432/pbuku?schema=public"
+        "value": "postgresql://postgres:12345@localhost:5432/Pbuku?schema=public"
       }
     }
   },

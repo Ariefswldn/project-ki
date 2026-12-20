@@ -9,7 +9,29 @@ import {
   FaInbox,
   FaBell,
   FaArrowCircleRight,
+  FaCalendarAlt,
+  FaClock,
 } from "react-icons/fa";
+
+function formatTanggal(value) {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function hitungDurasiHari(tanggalPinjam, tanggalKembali) {
+  if (!tanggalPinjam || !tanggalKembali) return null;
+  const mulai = new Date(tanggalPinjam);
+  const kembali = new Date(tanggalKembali);
+  if (Number.isNaN(mulai.getTime()) || Number.isNaN(kembali.getTime())) return null;
+  const diff = Math.ceil((kembali.getTime() - mulai.getTime()) / (24 * 60 * 60 * 1000));
+  return Math.max(1, diff);
+}
 
 // Asumsikan globalApiConfig di-pass sebagai prop jika digunakan
 function KonfirmasiPermintaan({ globalApiConfig }) {
@@ -43,14 +65,14 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
 
     try {
       const res = await fetchFn(`${API_URL}/peminjaman/permintaan`, options);
-      
+
       if (!globalApiConfig && res.status === 401) {
         console.error("Sesi mungkin kedaluwarsa.");
         displayPopup("Sesi Anda mungkin telah berakhir. Silakan coba muat ulang atau login kembali.", "error");
         if (globalApiConfig?.handleSessionExpired) {
-            globalApiConfig.handleSessionExpired();
+          globalApiConfig.handleSessionExpired();
         }
-        return; 
+        return;
       }
 
       const data = await res.json();
@@ -73,7 +95,7 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
     return async (e, id) => {
       e.preventDefault();
       setLoadingId(id);
-      
+
       const fetchFn = globalApiConfig?.fetchDataWithAuth || fetch;
       const baseOptions = { method: "PUT" };
       const options = globalApiConfig ? baseOptions : { ...baseOptions, credentials: "include" };
@@ -82,31 +104,31 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
         const res = await fetchFn(endpointUrlBuilder(id), options);
 
         if (!globalApiConfig && res.status === 401) {
-            console.error("Sesi mungkin kedaluwarsa saat aksi.");
-            displayPopup("Sesi Anda mungkin telah berakhir. Silakan login ulang.", "error");
-            if (globalApiConfig?.handleSessionExpired) {
-                globalApiConfig.handleSessionExpired();
-            }
-            setLoadingId(null);
-            return;
+          console.error("Sesi mungkin kedaluwarsa saat aksi.");
+          displayPopup("Sesi Anda mungkin telah berakhir. Silakan login ulang.", "error");
+          if (globalApiConfig?.handleSessionExpired) {
+            globalApiConfig.handleSessionExpired();
+          }
+          setLoadingId(null);
+          return;
         }
 
-        let dataResponse = {}; 
-        if (res.status !== 204) { 
-            try {
-                dataResponse = await res.json();
-            } catch (jsonError) {
-                console.warn("Respons bukan JSON:", jsonError);
-                if (!res.ok) { 
-                    displayPopup(`${errorMessagePrefix}: Respons server tidak valid`, "error");
-                    setLoadingId(null);
-                    return;
-                }
+        let dataResponse = {};
+        if (res.status !== 204) {
+          try {
+            dataResponse = await res.json();
+          } catch (jsonError) {
+            console.warn("Respons bukan JSON:", jsonError);
+            if (!res.ok) {
+              displayPopup(`${errorMessagePrefix}: Respons server tidak valid`, "error");
+              setLoadingId(null);
+              return;
             }
+          }
         }
 
         if (res.ok) {
-          fetchData(); 
+          fetchData();
           displayPopup(successMessage, "success");
         } else {
           console.error(`${errorMessagePrefix}:`, dataResponse.message || res.statusText);
@@ -114,8 +136,8 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
         }
       } catch (error) {
         if (error.message !== "Sesi kedaluwarsa") {
-            console.error(`Error ${actionType}:`, error);
-            displayPopup(`Error: ${error.message || "Tidak dapat menghubungi server"}`, "error");
+          console.error(`Error ${actionType}:`, error);
+          displayPopup(`Error: ${error.message || "Tidak dapat menghubungi server"}`, "error");
         }
       } finally {
         setLoadingId(null);
@@ -137,7 +159,7 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
   );
   const handleTolakPengembalian = createActionHandler(
     "tolak pengembalian", "Pengembalian berhasil ditolak!", "Gagal menolak pengembalian",
-    (id) => `${API_URL}/peminjaman/tolak-kembali/${id}` 
+    (id) => `${API_URL}/peminjaman/tolak-kembali/${id}`
   );
 
   const Card = ({ data, type }) => {
@@ -150,30 +172,36 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
     const statusColors = {
       pending: "bg-yellow-400 ring-yellow-300",
       dipinjam: "bg-blue-400 ring-blue-300",
-      pending_kembali: "bg-orange-400 ring-orange-300", // Menggunakan underscore sesuai JSON
+      pending_kembali: "bg-orange-400 ring-orange-300",
     };
     const statusColor = statusColors[data.status?.toLowerCase()] || "bg-gray-400 ring-gray-300";
 
-    // Mengakses data pengguna dan buku sesuai struktur JSON yang Anda berikan
-    // Menggunakan optional chaining (?.) untuk keamanan jika ada data yang mungkin null/undefined
     const userName = data.user?.name;
     const userEmail = data.user?.email;
     const kodeEksemplar = data.eksemplar?.kodeEksemplar;
     const judulBuku = data.eksemplar?.buku?.judul;
-    // Anda juga bisa mengambil pengarang dan penerbit jika ingin ditampilkan
-    // const pengarangBuku = data.eksemplar?.buku?.pengarang;
-    // const penerbitBuku = data.eksemplar?.buku?.penerbit;
 
+    const durasiHari = hitungDurasiHari(data.tanggalPinjam, data.tanggalKembali);
+    const jatuhTempoLewat =
+      isPeminjaman &&
+      data.tanggalKembali &&
+      new Date(data.tanggalKembali).getTime() <= Date.now();
 
     return (
       <div className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow duration-300 ease-in-out font-sans">
         <div className={`p-5 border-l-4 ${accentColorClass}`}>
-          <div className="flex justify-between items-start mb-3">
-            <span className={`px-3 py-1 text-xs font-bold rounded-full ${typeBadgeClass}`}>{type}</span>
-            <div className="flex items-center">
+          <div className="flex justify-between items-start mb-3 gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`px-3 py-1 text-xs font-bold rounded-full ${typeBadgeClass}`}>{type}</span>
+              {jatuhTempoLewat && (
+                <span className="px-2.5 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-700">
+                  Jatuh tempo lewat
+                </span>
+              )}
+            </div>
+            <div className="flex items-center shrink-0">
               <span className={`w-3 h-3 rounded-full mr-2 ring-1 ring-opacity-50 ${statusColor}`}></span>
               <p className="text-sm font-semibold text-slate-700 capitalize">
-                {/* Menampilkan status, mengganti underscore dengan spasi */}
                 {data.status?.replace(/_/g, " ") || "N/A"}
               </p>
             </div>
@@ -188,10 +216,10 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
               {!userName && !userEmail && <span className="text-slate-500 italic">Pengguna tidak diketahui</span>}
             </div>
           </div>
-          
+
           {/* Informasi Buku */}
-          { (kodeEksemplar || judulBuku) && ( // Hanya tampilkan bagian buku jika ada kode atau judul
-            <div className="mb-4 flex items-start text-slate-700 group pt-2 mt-2 border-t border-slate-100">
+          {(kodeEksemplar || judulBuku) && (
+            <div className="mb-3 flex items-start text-slate-700 group pt-2 mt-2 border-t border-slate-100">
               <FaBook className="w-5 h-5 mr-2.5 mt-0.5 text-slate-400 group-hover:text-sky-500 transition-colors flex-shrink-0" />
               <div>
                 {judulBuku && <p className="font-semibold text-sm leading-tight text-slate-800" title={judulBuku}>{judulBuku}</p>}
@@ -200,17 +228,37 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
             </div>
           )}
 
+          {/* Informasi Durasi & Jadwal */}
+          <div className="mb-4 p-3 rounded-lg bg-slate-50 border border-slate-100 text-xs text-slate-600 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                <FaClock className="text-indigo-500" />
+                Durasi Pinjam
+              </span>
+              <span className="font-semibold text-slate-800">
+                {durasiHari ? `${durasiHari} hari` : "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5">
+                <FaCalendarAlt className="text-slate-400" />
+                Diajukan / Jatuh Tempo
+              </span>
+              <span className="font-medium text-slate-700">
+                {formatTanggal(data.tanggalPinjam)} → {formatTanggal(data.tanggalKembali)}
+              </span>
+            </div>
+          </div>
+
           <div className="flex justify-end space-x-2.5 pt-4 border-t border-slate-200">
-            {/* Tombol Tolak: Tampilkan jika isPeminjaman atau jika type adalah Pengembalian (jika Anda punya handleTolakPengembalian) */}
-            {/* Jika Anda benar-benar tidak ingin ada tombol tolak untuk pengembalian, Anda bisa tambahkan kondisi di sini */}
-            { (isPeminjaman || type === "Pengembalian") && ( // Tombol tolak akan muncul untuk kedua tipe jika handlernya ada
+            {(isPeminjaman || type === "Pengembalian") && (
               <button
                 type="button"
                 onClick={(e) => isPeminjaman ? handleTolakPeminjaman(e, data.id) : handleTolakPengembalian(e, data.id)}
                 disabled={loadingId === data.id}
                 className={`flex items-center justify-center px-3.5 py-2 rounded-md font-semibold transition-all duration-150 ease-in-out
-                                text-xs text-red-600 border border-red-300 hover:bg-red-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-opacity-40
-                                ${loadingId === data.id ? "opacity-60 cursor-not-allowed" : "hover:scale-105"}`}
+                  text-xs text-red-600 border border-red-300 hover:bg-red-50 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-opacity-40
+                  ${loadingId === data.id ? "opacity-60 cursor-not-allowed" : "hover:scale-105"}`}
               >
                 {loadingId === data.id ? (
                   <FaSpinner className="animate-spin mr-1.5" />
@@ -220,14 +268,15 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
                 Tolak
               </button>
             )}
-            
+
             <button
               type="button"
               onClick={(e) => isPeminjaman ? handleTerimaPeminjaman(e, data.id) : handleTerimaPengembalian(e, data.id)}
-              disabled={loadingId === data.id}
+              disabled={loadingId === data.id || jatuhTempoLewat}
+              title={jatuhTempoLewat ? "Jatuh tempo sudah lewat, tolak atau minta user ajukan ulang" : undefined}
               className={`flex items-center justify-center px-3.5 py-2 rounded-md font-semibold transition-all duration-150 ease-in-out
-                              text-xs bg-green-500 text-white hover:bg-green-600 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-opacity-40
-                              ${loadingId === data.id ? "opacity-60 cursor-not-allowed" : "hover:scale-105"}`}
+                text-xs bg-green-500 text-white hover:bg-green-600 hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-opacity-40
+                ${loadingId === data.id || jatuhTempoLewat ? "opacity-60 cursor-not-allowed" : "hover:scale-105"}`}
             >
               {loadingId === data.id ? (
                 <FaSpinner className="animate-spin mr-1.5" />
@@ -241,7 +290,6 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
       </div>
     );
   };
-  // --- AKHIR MODIFIKASI KOMPONEN CARD ---
 
   const EmptyState = ({ message }) => (
     <div className="text-center py-16 px-6 bg-white rounded-xl shadow-md">
@@ -255,8 +303,8 @@ function KonfirmasiPermintaan({ globalApiConfig }) {
       {showPopup && (
         <div
           className={`fixed top-5 right-5 flex items-center p-4 pr-8 rounded-lg shadow-2xl text-white z-[100] transition-all duration-300 ease-in-out transform
-                          ${showPopup ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}
-                          ${popupType === "success" ? "bg-gradient-to-r from-green-500 to-green-600" : "bg-gradient-to-r from-red-500 to-red-600"}`}
+            ${showPopup ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"}
+            ${popupType === "success" ? "bg-gradient-to-r from-green-500 to-green-600" : "bg-gradient-to-r from-red-500 to-red-600"}`}
         >
           <FaBell className="w-5 h-5 mr-3 flex-shrink-0" />
           <span className="text-sm font-semibold">{popupMessage}</span>
